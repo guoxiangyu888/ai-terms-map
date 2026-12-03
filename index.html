@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI 入门课 · 58 术语交互地图</title>
+<style>
+  :root{
+    --bg:#faf7f0; --ink:#3d3428; --muted:#8c7d68; --line:#e6ddcc;
+    --c1:#8a6d3b; --c2:#b07d3f; --c3:#7a8f5a; --c4:#5f7d95; --c5:#9a6a8a;
+    --card:#fffdf8; --shadow:0 10px 30px rgba(90,70,40,.12);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(circle at 30% 20%, #fffdf8 0%, var(--bg) 55%, #f2ecdf 100%);
+       font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;color:var(--ink);}
+  header{padding:18px 26px 8px;display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+  header h1{font-size:20px;margin:0;font-weight:600;letter-spacing:.5px}
+  header .sub{color:var(--muted);font-size:12.5px}
+  .toolbar{display:flex;gap:10px;align-items:center;padding:0 26px 10px;flex-wrap:wrap}
+  .toolbar input{width:260px;padding:8px 12px;border:1px solid var(--line);border-radius:20px;
+      background:var(--card);font-size:13px;outline:none;color:var(--ink)}
+  .toolbar input:focus{border-color:var(--c1)}
+  .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+  .legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px}
+  .ring-legend{padding:0 26px 10px;font-size:12px;color:var(--muted);display:flex;gap:14px;flex-wrap:wrap}
+  .ring-legend span{background:#f6efe0;border:1px solid var(--line);border-radius:12px;padding:2px 10px}
+  .legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px}
+  main{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:18px;padding:0 26px 26px;align-items:start}
+  #mapWrap{position:relative;background:transparent;min-height:640px}
+  #map{position:relative;width:1200px;height:1200px;transform-origin:top left}
+  #map svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+  .chip{position:absolute;transform:translate(-50%,-50%);border:2px solid var(--line);
+        background:#fffdf6;border-radius:12px;padding:5px 11px;font-size:15px;line-height:1.15;
+        cursor:pointer;white-space:nowrap;color:#221c12;font-weight:500;
+        box-shadow:0 2px 8px rgba(90,70,40,.12);
+        transition:all .18s ease;user-select:none}
+  .chip:hover{transform:translate(-50%,-50%) scale(1.1);box-shadow:0 8px 20px rgba(90,70,40,.25);z-index:5}
+  .chip.active{background:#3d3428;color:#fff;border-color:#3d3428;transform:translate(-50%,-50%) scale(1.12);z-index:6}
+  .chip.dim{opacity:.2;filter:grayscale(.6)}
+  .chip.center{font-size:22px;padding:20px 30px;border-radius:50%;font-weight:800;background:linear-gradient(145deg,#fff7e4,#f0dfbf);color:#2b2115;border-color:#b99a63}
+  .p1{border-color:#8a6d3b} .p2{border-color:#b07d3f}
+  .p3{border-color:#5f7a3f} .p4{border-color:#3f6b8a} .p5{border-color:#8a4f7a}
+  .layer-label{position:absolute;transform:translate(-50%,-50%);font-size:20px;font-weight:700;color:#5c4526;
+        background:rgba(252,248,239,.94);padding:4px 12px;border-radius:10px;border:1.5px solid #cdb78f;
+        cursor:pointer;letter-spacing:1px;white-space:nowrap;z-index:4;box-shadow:0 2px 8px rgba(90,70,40,.12)}
+  .layer-label:hover{background:#f1e3c6;transform:translate(-50%,-50%) scale(1.06)}
+  aside{position:sticky;top:16px;background:var(--card);border:1px solid var(--line);border-radius:16px;
+        padding:20px;box-shadow:var(--shadow);min-height:520px}
+  aside h2{margin:0 0 4px;font-size:22px}
+  aside .meta{font-size:12px;color:var(--muted);margin-bottom:14px}
+  aside .badge{display:inline-block;padding:2px 8px;border-radius:10px;background:#f1e9da;font-size:11.5px;margin-right:6px}
+  aside .def{font-size:14px;line-height:1.85}
+  aside .def p{margin:0 0 10px}
+  aside .rel{margin-top:16px;font-size:12.5px;color:var(--muted);line-height:2}
+  aside a.btn{display:inline-block;margin-top:8px;padding:7px 14px;border-radius:18px;background:var(--c1);
+        color:#fff;text-decoration:none;font-size:12.5px}
+  .empty{color:var(--muted);font-size:13.5px;line-height:2}
+  #index{margin:0 26px 40px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 22px}
+  #index h3{margin:4px 0 10px;font-size:15px}
+  .group{margin:8px 0 14px}
+  .group .gt{font-size:12.5px;color:var(--muted);margin-bottom:6px}
+  .group button{margin:5px;padding:8px 15px;border-radius:12px;border:1.5px solid var(--line);
+        background:#fffdf8;font-size:15px;font-weight:500;cursor:pointer;color:var(--ink);box-shadow:0 1px 4px rgba(90,70,40,.06)}
+  .group button:hover{background:#f6efdf;border-color:#c9b68f}
+  .group button.active{background:#3d3428;color:#fff;border-color:#3d3428}
+  footer{padding:0 26px 30px;color:var(--muted);font-size:11.5px;line-height:1.8}
+  @media (max-width:1100px){ main{grid-template-columns:1fr} aside{position:static} }
+  @media (max-width:900px){
+    header{padding:12px 14px 6px}
+    header h1{font-size:17px}
+    header .sub{font-size:11.5px}
+    .toolbar,.ring-legend{padding-left:14px;padding-right:14px}
+    .toolbar input{width:100%}
+    main{grid-template-columns:1fr;padding:0 14px 18px;gap:12px}
+    aside{position:static;min-height:0}
+    #mapWrap{overflow:auto;-webkit-overflow-scrolling:touch;height:62vh;border:1px solid var(--line);border-radius:14px;background:#fffdf8}
+    #index{margin:0 14px 30px;padding:14px}
+    .group button{font-size:14.5px;padding:7px 12px;margin:4px}
+    footer{padding:0 14px 24px}
+    .mobile-hint{display:block}
+  }
+  .mobile-hint{display:none;padding:0 14px 10px;font-size:12px;color:var(--muted)}
+</style>
+</head>
+<body>
+<header>
+  <h1>AI 入门课 · 58 个术语交互地图</h1>
+  <span class="sub">点击任意术语 → 右侧显示解释与视频时间点 ｜ 来源：BV1VQWb6eEeo（亚里今天也要AI）</span>
+</header>
+<div class="toolbar">
+  <input id="search" type="search" placeholder="搜索术语，如 Token、Agent、MCP…">
+  <div class="legend">
+    <span><i style="background:#8a6d3b"></i>① AI 与大模型</span>
+    <span><i style="background:#b07d3f"></i>② 能做什么/会犯错</span>
+    <span><i style="background:#7a8f5a"></i>③ 怎么沟通</span>
+    <span><i style="background:#5f7d95"></i>④ 让它干活</span>
+    <span><i style="background:#9a6a8a"></i>⑤ 评价与未来</span>
+  </div>
+</div>
+<div class="ring-legend">
+  <span>最外圈：AI · 人工智能</span><span>往里：机器学习</span><span>再往里：深度学习</span><span>再往里：生成式AI</span><span>中心：大模型</span>
+</div>
+<main>
+  <div id="mapWrap"><div id="map"></div></div>
+  <aside id="panel">
+    <h2>使用说明</h2>
+    <div class="meta">点击左侧任意术语节点，或下方索引</div>
+    <div class="def empty">
+      <p>这个页面把视频里“一张图串起来”的总结图做成了可点击版本：</p>
+      <p>· 中心是「大模型」，往外依次是 参数/训练 → 上下文 → 能力扩展 → Harness（让它干活）→ 层级与评价；</p>
+      <p>· 点击术语会显示：大白话解释、它和相邻概念的关系、视频中的时间点；</p>
+      <p>· 每个术语旁有「在 B 站打开对应时间点」，可回看原视频这一段。</p>
+      <p>颜色对应视频的五个部分。</p>
+    </div>
+  </aside>
+</main>
+
+<div id="index">
+  <h3>全部 58 个术语（按视频五部分）</h3>
+  <div id="groups"></div>
+</div>
+<footer>
+  说明：结构参照 UP 主视频结尾的总结图还原，非像素级复刻；术语解释基于视频内容与通用定义整理，供学习参考。<br>
+  原视频：https://www.bilibili.com/video/BV1VQWb6eEeo ｜ 本地文件：E:\DeepSeek Harness\音频转写\AI术语交互图.html
+</footer>
+
+<script>
+const VIDEO_URL = "https://www.bilibili.com/video/BV1VQWb6eEeo";
+
+// ring: 0=中心 1..6 由内向外
+const TERMS = [
+ // 中心
+ {n:"大模型", p:1, t:"02:39", r:0, d:["生成式 AI 里专门处理语言的一种模型，核心能力只有一个：根据前面的文字，预测下一个字最可能是什么。","我们看到的每一个回答，都是它一个字一个字“接”出来的。英文缩写 LLM（大语言模型）。"]},
+ // 环1 大模型本体
+ {n:"参数", p:1, t:"05:25", r:1, d:["模型里可学习的数字（权重）。参数越多，通常能力越强，但训练和运行越吃算力。","可以把参数理解成模型“记住的规律”被存成了数字。"]},
+ {n:"训练", p:1, t:"05:25", r:1, d:["用海量数据反复调整参数，让模型学会“下一个字应该是什么”。","训练一次要花很多算力和时间，所以大模型很贵。"]},
+ {n:"算力", p:1, t:"05:25", r:1, d:["训练和运行模型所需的计算能力，主要看 GPU/芯片的数量和性能。","模型越大、数据越多，需要的算力越高。"]},
+ {n:"推理", p:1, t:"05:25", r:1, d:["模型训练好之后，实际回答你问题的那一步（跑模型）。","我们平时用 AI 聊天，消耗的都是推理算力，不是训练。"]},
+ {n:"Transformer", p:1, t:"05:25", r:1, d:["大模型的基础架构，核心是注意力机制，能处理长文本并抓住上下文关系。","2017 年提出，现在主流大模型都是 Transformer 架构。"]},
+ {n:"注意力机制", p:1, t:"05:25", r:1, d:["让模型在生成每个词时，自动“关注”前文里最相关的词。","比如“苹果发布了手机”，注意力会让“苹果”和“手机”关联起来。"]},
+ {n:"Token", p:1, t:"04:03", r:1, d:["模型处理文本的最小单位：文字先被切成 token 再计算。","计费和上下文窗口都按 token 数算；中文大约 1 个汉字 1~2 个 token。"]},
+ {n:"温度", p:1, t:"05:25", r:1, d:["控制输出随机性的参数：调低更稳、更保守；调高更发散、更有创意。","同一句话，温度不同，回答风格会变。"]},
+ {n:"MoE", p:1, t:"08:58", r:1, d:["混合专家架构：模型内部有很多“专家”，每次只调用其中几个。","这样可以用更省的算力实现更大的模型能力。"]},
+ {n:"蒸馏", p:1, t:"08:58", r:1, d:["用大模型教小模型：让小模型学会大模型的能力。","小模型更便宜、更快，适合部署在手机或低配服务器。"]},
+ {n:"量化", p:1, t:"08:58", r:1, d:["把模型参数从高精度压成低精度（比如 16 位→8 位），降低显存和成本。","会损失一点精度，但换来了速度和成本的明显改善。"]},
+ // 环2 上下文
+ {n:"提示词", p:3, t:"14:49", r:2, d:["你输入给模型的话，决定了它怎么回答。","提示词写得清楚，回答质量差别很大。"]},
+ {n:"系统提示词", p:3, t:"14:49", r:2, d:["开发者预设的“角色和规则”，比如“你是客服，只回答售后问题”。","优先级比普通提示词高，用来约束模型行为。"]},
+ {n:"上下文", p:3, t:"16:07", r:2, d:["模型当前能“看到”的全部内容：对话记录、资料、提示词等。","上下文里放什么，直接影响模型回答。"]},
+ {n:"上下文窗口", p:3, t:"16:07", r:2, d:["模型一次能处理的最大 token 数量，超出会截断或遗忘。","像 128K 窗口，就是一次能“记住”约 10 万汉字量级。"]},
+ {n:"缓存", p:3, t:"16:07", r:2, d:["把重复的上下文或结果存下来复用，省 token、提速。","比如同一段长文档反复提问，可用前缀缓存。"]},
+ {n:"记忆", p:3, t:"17:50", r:2, d:["让模型跨对话记住你的信息，通常靠外部存储 + 检索实现。","模型本身不记人，记忆是“外挂”的。"]},
+ // 环3 能力扩展
+ {n:"RAG", p:3, t:"18:22", r:3, d:["检索增强生成：先从知识库检索相关资料，再让模型基于资料回答。","好处是有据可查、减少幻觉，企业知识库常用。"]},
+ {n:"知识库", p:3, t:"18:22", r:3, d:["企业或个人的资料集合（文档、表格、网页），供 RAG 检索使用。","资料要切成小块、转成向量存起来。"]},
+ {n:"向量", p:3, t:"18:22", r:3, d:["把文字变成一串数字来表示语义：意思相近，向量也相近。","比如“如何提升满意度”和“怎么让客户更满意”向量接近。"]},
+ {n:"向量数据库", p:3, t:"18:22", r:3, d:["专门存向量、按语义相似度快速检索的数据库（如 Milvus、FAISS）。","它是 RAG 检索的底座。"]},
+ {n:"微调", p:3, t:"19:54", r:3, d:["用特定数据继续训练模型，让它在某个领域更专业。","比重新训练便宜，但需要高质量数据。"]},
+ {n:"LoRA", p:3, t:"19:54", r:3, d:["一种低成本微调方法：只训练模型的一小部分参数。","省显存、速度快，效果接近全量微调。"]},
+ {n:"多模态", p:2, t:"11:52", r:3, d:["能同时处理文字、图片、音频、视频等多种形式。","比如既能看图又能读文字、听声音。"]},
+ {n:"语音识别", p:2, t:"11:52", r:3, d:["把语音转成文字（ASR）。","比如会议录音转写、语音输入。"]},
+ {n:"语音合成", p:2, t:"11:52", r:3, d:["把文字转成语音（TTS）。","比如 AI 配音、有声书。"]},
+ {n:"扩散模型", p:2, t:"12:40", r:3, d:["生成图片/视频的主流方法：从噪声出发，一步步“去噪”还原出画面。","Stable Diffusion、Midjourney 都属于这一类。"]},
+ {n:"文生图", p:2, t:"12:40", r:3, d:["用文字描述生成图片。","比如输入“雪山下的木屋”，出一张图。"]},
+ {n:"图生视频", p:2, t:"12:40", r:3, d:["用一张图或文字生成一段视频。","可做动态表情包、短视频素材。"]},
+ {n:"数字人", p:2, t:"12:40", r:3, d:["生成的虚拟人形象 + 声音 + 动作，可做口播、客服。","形象和声音都可以由 AI 合成。"]},
+ {n:"推理模型", p:2, t:"10:24", r:3, d:["专门“先思考再回答”的模型，会花更多计算推理步骤。","适合数学、代码、复杂逻辑题。"]},
+ {n:"思维链", p:2, t:"10:24", r:3, d:["让模型把解题步骤一步一步写出来，推理更准。","过程写出来后，人也更容易检查它对不对。"]},
+ // 环4 Harness
+ {n:"Agent", p:4, t:"23:51", r:4, d:["智能体：能自己规划、调用工具、多步完成任务，而不只是回答问题。","公式：Agent = 模型 + Harness。"]},
+ {n:"Harness", p:4, t:"25:01", r:4, d:["包在模型外面、让它能干活的一整套程序：组织上下文、执行工具调用、判断完成没有、压缩太长上下文、危险操作先问你。","Agent 之所以能“干活”，靠的就是 Harness。"]},
+ {n:"MCP", p:4, t:"26:10", r:4, d:["模型上下文协议：统一模型连接外部工具和数据源的接口标准。","有了它，模型接不同工具不用各写一套。"]},
+ {n:"Skill", p:4, t:"27:11", r:4, d:["预置的能力包/插件，让 Agent 直接会做某类任务，比如写周报、做封面、起标题、查资料。","可以被调用、组合。"]},
+ {n:"API", p:4, t:"20:49", r:4, d:["程序调用模型能力的接口。","开发者通过 API 把模型接进自己的应用。"]},
+ {n:"工具调用", p:4, t:"22:08", r:4, d:["模型调用外部工具/函数（搜索、计算、查库）来完成任务。","模型自己不会的，就“借工具”。"]},
+ {n:"工作流", p:4, t:"23:11", r:4, d:["把多个步骤/工具按固定流程串起来，稳定执行任务。","适合重复性任务，比让 Agent 自由发挥更可控。"]},
+ {n:"多智能体", p:4, t:"28:22", r:4, d:["多个 Agent 分工协作完成复杂任务。","比如一个查资料、一个写、一个审。"]},
+ {n:"上下文工程", p:4, t:"28:22", r:4, d:["有策略地组织放进上下文的信息（提示词、资料、记忆）。","放什么、怎么放，直接影响模型表现。"]},
+ {n:"Vibe Coding", p:4, t:"29:28", r:4, d:["用自然语言描述意图、让 AI 写代码的编程方式。","人负责说清楚要什么，AI 负责实现。"]},
+ // 环5 层级
+ {n:"人工智能", p:1, t:"00:50", r:5, d:["让机器完成原本需要人类智能才能完成的任务：识别、理解、决策。","1956 年达特茅斯会议被看作这门学科的起点。"]},
+ {n:"机器学习", p:1, t:"00:50", r:5, d:["不写死规则，而是给机器大量带答案的例子，让它自己找规律。","比如一万封标好的邮件，让它学会判断垃圾邮件。"]},
+ {n:"深度学习", p:1, t:"00:50", r:5, d:["机器学习里效果最好的一类，用多层神经网络。","“深度”指层数多，层越多能学的东西越复杂。"]},
+ {n:"生成式AI", p:1, t:"00:50", r:5, d:["不只判断“是不是”，还能创造新内容：文字、图片、视频、声音。","生成的这些内容统称 AIGC。"]},
+ {n:"神经网络", p:1, t:"00:50", r:5, d:["大量简单计算单元一层层连起来，每层从数据里提取一部分特征。","深度学习就是“深”的神经网络。"]},
+ {n:"开源", p:1, t:"07:45", r:5, d:["模型的代码/权重以公开许可发布，可以下载、研究、修改。","不同开源许可限制不同，商用要看清楚。"]},
+ {n:"开放权重", p:1, t:"07:45", r:5, d:["模型参数公开可下载，但不一定公开训练代码和数据。","比“开源”范围窄一些。"]},
+ {n:"本地部署", p:1, t:"07:45", r:5, d:["把模型下载到自己电脑或服务器上跑，不上传云端。","隐私可控、长期成本可能更低，但需要硬件。"]},
+ // 环6 评价与未来
+ {n:"幻觉", p:2, t:"13:52", r:6, d:["模型一本正经编造不存在的内容。","因为它按概率生成、不查证事实；有依据时会少很多。"]},
+ {n:"知识截止", p:2, t:"13:52", r:6, d:["模型训练数据有截止日期，之后发生的事它不知道。","解决方式是联网搜索或 RAG 查最新资料。"]},
+ {n:"基准测试", p:5, t:"30:01", r:6, d:["用标准题目测试模型能力的测试集。","跑分高低要结合测试集看，不能只看分数。"]},
+ {n:"SOTA", p:5, t:"30:01", r:6, d:["State of the Art，当前最好水平。","常说“某模型在某个测试上达到 SOTA”。"]},
+ {n:"AGI", p:5, t:"31:00", r:6, d:["通用人工智能：能像人一样做各种任务。","目前还没实现，是行业长期目标。"]},
+ {n:"具身智能", p:5, t:"31:00", r:6, d:["有身体的 AI（机器人），能在真实世界感知和行动。","比如人形机器人、机械臂。"]},
+ {n:"世界模型", p:5, t:"31:00", r:6, d:["理解物理规律、预测“接下来会发生什么”的模型。","是机器人在真实世界行动的基础：先预测，再行动。"]},
+];
+
+const MAP_SIZE = 1200;
+const CX = 600, CY = 600;
+
+const mapEl = document.getElementById('map');
+const panel = document.getElementById('panel');
+const search = document.getElementById('search');
+
+// 层级圈：AI ⊃ 机器学习 ⊃ 深度学习 ⊃ 生成式AI
+const LAYERS = [
+  {n:"生成式AI", r:380, c:"#b08a52"},
+  {n:"深度学习", r:450, c:"#a67c3d"},
+  {n:"机器学习", r:520, c:"#94682f"},
+  {n:"人工智能",  r:590, c:"#7d5524"},
+];
+
+// 精简节点：只放代表性概念，其余在下方卡片区
+const NODES = [
+  // 上下文圈
+  {n:"提示词", r:145, a:200}, {n:"系统提示词", r:145, a:245}, {n:"上下文", r:145, a:290},
+  {n:"上下文窗口", r:145, a:335}, {n:"缓存", r:145, a:20}, {n:"记忆", r:145, a:65},
+  // Harness 圈
+  {n:"Agent", r:235, a:210}, {n:"Harness", r:235, a:250}, {n:"MCP", r:235, a:290},
+  {n:"Skill", r:235, a:330}, {n:"RAG", r:235, a:20}, {n:"API", r:235, a:60},
+  {n:"工具调用", r:235, a:100}, {n:"工作流", r:235, a:140},
+  // 能力圈
+  {n:"多模态", r:325, a:200}, {n:"扩散模型", r:325, a:245}, {n:"微调", r:325, a:290},
+  {n:"LoRA", r:325, a:335}, {n:"推理模型", r:325, a:20}, {n:"思维链", r:325, a:65},
+  {n:"Token", r:325, a:110},
+];
+const CENTER = {n:"大模型"};
+// 评价与未来：放在图的外围
+const SATELLITES = [
+  {n:"幻觉", x:110, y:160}, {n:"知识截止", x:890, y:160},
+  {n:"基准测试", x:905, y:500}, {n:"SOTA", x:905, y:610},
+  {n:"AGI", x:830, y:735}, {n:"具身智能", x:110, y:735},
+  {n:"世界模型", x:110, y:605},
+];
+
+// SVG 背景：层级圈 + 内部辅助圈
+(function drawRings(){
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns,"svg");
+  svg.setAttribute("viewBox", `0 0 ${MAP_SIZE} ${MAP_SIZE}`);
+  [145,235,325].forEach(r=>{
+    const c = document.createElementNS(ns,"circle");
+    c.setAttribute("cx",CX); c.setAttribute("cy",CY); c.setAttribute("r",r);
+    c.setAttribute("fill","none"); c.setAttribute("stroke","#e3d8c0");
+    c.setAttribute("stroke-dasharray","4 8"); c.setAttribute("stroke-width",1.2);
+    svg.appendChild(c);
+  });
+  LAYERS.forEach((L)=>{
+    const c = document.createElementNS(ns,"circle");
+    c.setAttribute("cx",CX); c.setAttribute("cy",CY); c.setAttribute("r",L.r);
+    c.setAttribute("fill","none"); c.setAttribute("stroke",L.c);
+    c.setAttribute("stroke-opacity","0.85"); c.setAttribute("stroke-width",2);
+    svg.appendChild(c);
+  });
+  mapEl.appendChild(svg);
+})();
+
+// 节点
+const chips = {};
+function addChip(t, x, y, extra){
+  const b = document.createElement('button');
+  b.className = 'chip p' + t.p + (extra||'');
+  b.textContent = t.n;
+  b.style.left = x + 'px';
+  b.style.top = y + 'px';
+  b.title = t.n;
+  b.addEventListener('click', ()=>show(t, b));
+  mapEl.appendChild(b);
+  chips[t.n] = b;
+}
+// 中心：大模型
+addChip(TERMS.find(t=>t.n===CENTER.n), CX, CY, ' center');
+// 环形节点
+NODES.forEach(nd=>{
+  const t = TERMS.find(x=>x.n===nd.n);
+  const rad = nd.a * Math.PI / 180;
+  addChip(t, CX + nd.r*Math.cos(rad), CY + nd.r*Math.sin(rad));
+});
+// 外围节点（评价与未来）
+SATELLITES.forEach(s=>{
+  const t = TERMS.find(x=>x.n===s.n);
+  addChip(t, s.x, s.y);
+});
+// 层级标签（点击看层级定义）
+LAYERS.forEach(L=>{
+  const ang = Math.PI * 0.72;
+  const b = document.createElement('button');
+  b.className = 'layer-label';
+  b.textContent = (L.n === '人工智能') ? 'AI · 人工智能' : L.n;
+  b.style.left = (CX + L.r*Math.cos(ang)) + 'px';
+  b.style.top = (CY + L.r*Math.sin(ang)) + 'px';
+  const term = TERMS.find(t=>t.n===L.n);
+  b.addEventListener('click', ()=>show(term, b));
+  mapEl.appendChild(b);
+});
+
+function fmtSec(t){
+  const m = t.split(':').map(Number);
+  return m[0]*60 + (m[1]||0);
+}
+
+function show(t, btn){
+  document.querySelectorAll('.chip.active').forEach(c=>c.classList.remove('active'));
+  if(btn) btn.classList.add('active');
+  document.querySelectorAll('#index button.active').forEach(b=>b.classList.remove('active'));
+  const idxBtn = document.querySelector(`#index button[data-n="${CSS.escape(t.n)}"]`);
+  if(idxBtn) idxBtn.classList.add('active');
+  const sec = fmtSec(t.t);
+  panel.innerHTML = `
+    <h2>${t.n}</h2>
+    <div class="meta">
+      <span class="badge">第 ${t.p} 部分</span>
+      <span class="badge">视频 ${t.t}</span>
+    </div>
+    <div class="def">
+      ${t.d.map(x=>`<p>${x}</p>`).join('')}
+    </div>
+    <a class="btn" target="_blank" rel="noopener"
+       href="https://www.bilibili.com/video/BV1VQWb6eEeo?t=${Math.max(0,sec-2)}">
+       ▶ 在 B 站打开这一段（${t.t}）
+    </a>
+    <div class="rel">提示：右侧解释配合左侧位置一起记，效果更好——先记“它属于哪一圈”，再记定义。</div>
+  `;
+}
+
+// index
+(function buildIndex(){
+  const parts = {1:"① AI 与大模型",2:"② 能做什么 / 会犯错",3:"③ 怎么跟它沟通",4:"④ 怎么让它替你干活",5:"⑤ 评价与未来"};
+  const wrap = document.getElementById('groups');
+  for(const p of [1,2,3,4,5]){
+    const div = document.createElement('div');
+    div.className = 'group';
+    div.innerHTML = `<div class="gt">${parts[p]}</div>`;
+    TERMS.filter(t=>t.p===p).forEach(t=>{
+      const b = document.createElement('button');
+      b.textContent = t.n;
+      b.dataset.n = t.n;
+      b.addEventListener('click', ()=>{
+        show(t, chips[t.n]);
+        chips[t.n].scrollIntoView({block:'center', behavior:'smooth'});
+      });
+      div.appendChild(b);
+    });
+    wrap.appendChild(div);
+  }
+})();
+
+// search
+search.addEventListener('input', ()=>{
+  const q = search.value.trim().toLowerCase();
+  Object.entries(chips).forEach(([n,b])=>{
+    b.classList.toggle('dim', q!=='' && !n.toLowerCase().includes(q));
+  });
+  document.querySelectorAll('#index button').forEach(b=>{
+    b.style.opacity = (q==='' || b.textContent.toLowerCase().includes(q)) ? '' : '.3';
+  });
+});
+
+// fit map to container width（手机端保持原尺寸，可拖动查看）
+function fit(){
+  const wrap = document.getElementById('mapWrap');
+  const w = wrap.clientWidth;
+  if (w < 700){
+    mapEl.style.transform = 'none';
+    mapEl.style.width = MAP_SIZE + 'px';
+    mapEl.style.height = MAP_SIZE + 'px';
+    wrap.style.height = '62vh';
+  } else {
+    const scale = Math.min(1, w / MAP_SIZE);
+    mapEl.style.transform = `scale(${scale})`;
+    wrap.style.height = (MAP_SIZE*scale) + 'px';
+  }
+}
+window.addEventListener('resize', fit);
+fit();
+
+// default: show 大模型
+(function initShow(){
+  const h = decodeURIComponent(location.hash.replace('#',''));
+  const t = TERMS.find(x=>x.n===h) || TERMS.find(x=>x.n==='大模型');
+  show(t, chips[t.n]);
+})();
+</script>
+</body>
+</html>
